@@ -4,7 +4,7 @@ Africa-first food-price and market intelligence data platform. Malawi is the fir
 
 ## Status
 
-**Foundation stage.** This repository is being established. It is not yet connected to a live PostgreSQL database or external data provider.
+**Foundation stage.** This repository is not yet connected to a live PostgreSQL database or external data provider.
 
 Data integrity principles:
 - Countries exist in the registry independently of data availability.
@@ -16,9 +16,9 @@ Data integrity principles:
 ## Locked architecture
 
 - PostgreSQL is the system of record.
-- Neon is the proposed initial managed PostgreSQL host, subject to account setup and free-tier verification.
-- Python handles ingestion, validation and analytics.
-- The web application and Power BI consume curated PostgreSQL views.
+- Neon is the managed PostgreSQL host for the initial environment.
+- Python handles ingestion, validation and analytics using psycopg.
+- The web platform and Power BI consume curated PostgreSQL views.
 - Sources are checked daily; only new or changed data is processed.
 - External providers are isolated behind source adapters.
 
@@ -34,24 +34,34 @@ tests/                Automated tests
 
 ## Local setup
 
-Requires Python 3.11+ and PostgreSQL 16+.
+Requires Python 3.11+ and PostgreSQL connectivity.
 
 ```bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env
 ```
 
-Set `DATABASE_URL` in `.env`. Apply migrations in numeric order with:
+Run `neon init` in this repository to link the Neon project. The CLI writes `.env` when it already exists, otherwise `.env.local`. The application reads the same file. Never commit either file.
+
+Verify the live database connection:
+
+```bash
+python -m afi.database
+```
+
+Apply migrations in numeric order using the Neon-provided connection string:
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial_foundation.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_seed_african_country_registry.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_seed_initial_commodities_and_sources.sql
 ```
 
-Run tests with `pytest`.
+On Windows PowerShell, use `$env:DATABASE_URL` in place of `$DATABASE_URL`.
+
+Run tests with `pytest -q` and lint with `ruff check .`.
 
 No real food-price observations are bundled. The country registry is reference data, not evidence that every country has a working data feed.
 

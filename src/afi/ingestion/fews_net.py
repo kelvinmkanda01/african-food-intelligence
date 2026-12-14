@@ -38,8 +38,8 @@ class FewsNetMarketPriceClient:
         country = country_code.strip().upper()
         if len(country) != 2 or not country.isalpha():
             raise ValueError("country_code must be a two-letter ISO country code.")
-        if page_size < 1 or page_size > 1000:
-            raise ValueError("page_size must be between 1 and 1000.")
+        if page_size < 1:
+            raise ValueError("page_size must be greater than zero.")
 
         params: dict[str, str | int] = {
             "country_code": country,
@@ -57,7 +57,11 @@ class FewsNetMarketPriceClient:
             API_ROOT + MARKET_PRICE_ENDPOINT + "?" + urlencode(params)
         )
 
+        visited_urls: set[str] = set()
         while next_url:
+            if next_url in visited_urls:
+                raise FewsNetApiError("API pagination returned a repeated URL.")
+            visited_urls.add(next_url)
             parsed = urlparse(next_url)
             if parsed.scheme != "https" or parsed.netloc != "fdw.fews.net":
                 raise FewsNetApiError("API pagination returned an untrusted URL.")
